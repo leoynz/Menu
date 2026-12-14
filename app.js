@@ -1,5 +1,5 @@
 // REEMPLAZA CON TUS CREDENCIALES DE SUPABASE (Project Settings -> API)
-const SUPABASE_URL = "https://fuzlifkrfgmiorboalaq.supabase.co";
+const SUPABASE_URL = "https://fuzlifkrfgmiorboalaq.supabase.co/rest/v1/";
 const SUPABASE_ANON_KEY = "sb_publishable_0PqH9DAONSZr3G7f3zS41Q_MAivZ9BE";
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
