@@ -111,6 +111,8 @@ async function cargarPedidos() {
         minute: "2-digit",
       });
 
+      const mesaEscapada = String(p.mesa || "").replace(/'/g, "\\'");
+
       return `
         <div class="pedido-card ${p.estado === "nuevo" ? "nuevo" : ""}">
           <div class="pedido-top">
@@ -126,6 +128,7 @@ async function cargarPedidos() {
             <button class="btn-estado ${p.estado === "nuevo" ? "activo" : ""}" onclick="cambiarEstadoPedido('${p.id}', 'nuevo')">Nuevo</button>
             <button class="btn-estado ${p.estado === "preparando" ? "activo" : ""}" onclick="cambiarEstadoPedido('${p.id}', 'preparando')">Preparando</button>
             <button class="btn-estado ${p.estado === "entregado" ? "activo" : ""}" onclick="cambiarEstadoPedido('${p.id}', 'entregado')">Entregado</button>
+            <button type="button" class="btn-borrar-pedido" onclick="borrarPedido('${p.id}', '${mesaEscapada}')">🗑️ Borrar</button>
           </div>
         </div>
       `;
@@ -141,6 +144,42 @@ window.cambiarEstadoPedido = async function (id, estado) {
   }
   cargarPedidos();
 };
+
+window.borrarPedido = async function (id, mesa = "") {
+  const confirmar = window.confirm(
+    `¿Seguro que deseas borrar el pedido${mesa ? ` de ${mesa}` : ""}?`
+  );
+  if (!confirmar) return;
+
+  const { error } = await db.from("pedidos").delete().eq("id", id);
+  if (error) {
+    mostrarToast(`Error al borrar: ${error.message}`);
+    return;
+  }
+
+  mostrarToast("🗑️ Pedido eliminado");
+  cargarPedidos();
+};
+
+async function borrarPedidosEntregados() {
+  const confirmar = window.confirm(
+    "¿Deseas borrar todos los pedidos marcados como 'entregado'?"
+  );
+  if (!confirmar) return;
+
+  const { error } = await db.from("pedidos").delete().eq("estado", "entregado");
+  if (error) {
+    mostrarToast(`Error al borrar entregados: ${error.message}`);
+    return;
+  }
+
+  mostrarToast("🗑️ Pedidos entregados eliminados");
+  cargarPedidos();
+}
+
+document
+  .getElementById("btn-borrar-entregados")
+  ?.addEventListener("click", borrarPedidosEntregados);
 
 async function cargarProductosAdmin() {
   const cont = document.getElementById("lista-productos-admin");
@@ -259,3 +298,4 @@ db.auth.onAuthStateChange((_event, session) => {
     loginSec.classList.remove("oculto");
   }
 });
+  
