@@ -313,31 +313,29 @@ async function actualizarEstadoPedidoCliente() {
       return;
     }
 
-    let pedidoFinal = pedidoActual;
-
-    if (pedidoActual.estado === "nuevo") {
-      const { data: actualizado, error: errUpdate } = await db
-        .from("pedidos")
-        .update({ estado: "preparando" })
-        .eq("id", id)
-        .eq("estado", "nuevo")
-        .select()
-        .single();
-
-      if (errUpdate) {
-        mostrarToast(`No se pudo actualizar: ${errUpdate.message}`);
-        return;
-      }
-
-      if (actualizado) {
-        pedidoFinal = actualizado;
-        mostrarToast("Pedido actualizado a Preparando");
-      }
-    } else {
-      mostrarToast(`Estado actual: ${etiquetaEstadoCliente(pedidoFinal.estado)}`);
+    // Si ya está entregado o preparando, no intentes actualizarlo a preparando
+    if (pedidoActual.estado === "entregado" || pedidoActual.estado === "preparando") {
+      pintarSeguimiento(pedidoActual);
+      mostrarToast(`Estado actual: ${etiquetaEstadoCliente(pedidoActual.estado)}`);
+      return;
     }
 
-    pintarSeguimiento(pedidoFinal);
+    // Solo si estaba en "nuevo", lo pasa a "preparando"
+    const { data: actualizado, error: errUpdate } = await db
+      .from("pedidos")
+      .update({ estado: "preparando" })
+      .eq("id", id)
+      .eq("estado", "nuevo")
+      .select()
+      .single();
+
+    if (errUpdate) {
+      mostrarToast(`No se pudo actualizar: ${errUpdate.message}`);
+      return;
+    }
+
+    pintarSeguimiento(actualizado || { ...pedidoActual, estado: "preparando" });
+    mostrarToast("Pedido actualizado a Preparando");
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -402,4 +400,4 @@ db.channel("cambios-menu")
 
 cargarDatosIniciales();
 cargarPedidoGuardado();
-        
+    
