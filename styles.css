@@ -414,3 +414,45 @@ body {
   color: var(--muted);
 }
 
+.seguimiento-acciones {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-actualizar-pedido {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-actualizar-pedido:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.seguimiento-acciones {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-actualizar-pedido {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-actualizar-pedido:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
