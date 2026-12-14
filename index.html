@@ -26,7 +26,18 @@
     <button class="tab-btn" data-categoria="Bebidas">Bebidas</button>
     <button class="tab-btn" data-categoria="Postres">Postres</button>
   </nav>
-
+  
+  <section id="seguimiento-pedido" class="seguimiento-box oculto">
+    <div class="seguimiento-top">
+      <div>
+        <span class="seguimiento-etiqueta">Tu pedido en curso</span>
+        <strong id="seguimiento-mesa">Mesa</strong>
+      </div>
+      <span id="seguimiento-estado" class="estado-pedido nuevo">Nuevo</span>
+    </div>
+    <p id="seguimiento-detalle" class="seguimiento-detalle"></p>
+  </section>
+  
   <main class="container">
     <div id="menu-contenedor" class="menu-grid">
       <p class="estado-carga">Cargando menú...</p>
