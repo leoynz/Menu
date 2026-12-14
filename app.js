@@ -265,7 +265,7 @@ function etiquetaEstadoCliente(estado) {
   if (estado === "entregado") return "Entregado";
   return "Recibido";
 }
-
+let pedidoActualId = null;
 function pintarSeguimiento(pedido) {
   const box = document.getElementById("seguimiento-pedido");
   if (!box || !pedido) return;
@@ -283,6 +283,88 @@ function pintarSeguimiento(pedido) {
 
   document.getElementById("seguimiento-detalle").textContent =
     `${resumenItems} · ${fmtUSD(pedido.total_usd)} (${fmtBs(pedido.total_bs)})`;
+
+
+     const box = document.getElementById("seguimiento-pedido");
+  if (!box || !pedido) return;
+
+  pedidoActualId = pedido.id;
+  box.classList.remove("oculto");
+  document.getElementById("seguimiento-mesa").textContent = pedido.mesa;
+
+  const badge = document.getElementById("seguimiento-estado");
+  badge.textContent = etiquetaEstadoCliente(pedido.estado);
+  badge.className = `estado-pedido ${pedido.estado}`;
+
+  const resumenItems = (Array.isArray(pedido.items) ? pedido.items : [])
+    .map((i) => `${i.cantidad}x ${i.nombre}`)
+    .join(", ");
+
+  document.getElementById("seguimiento-detalle").textContent =
+    `${resumenItems} · ${fmtUSD(pedido.total_usd)} (${fmtBs(pedido.total_bs)})`;
+}
+
+async function actualizarEstadoPedidoCliente() {
+  const id = pedidoActualId || localStorage.getItem(STORAGE_PEDIDO_KEY);
+  if (!id) {
+    mostrarToast("No tienes un pedido activo para actualizar");
+    return;
+  }
+
+  const btn = document.getElementById("btn-actualizar-pedido");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Actualizando...";
+  }
+
+  try {
+    const { data: pedidoActual, error: errLeer } = await db
+      .from("pedidos")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (errLeer || !pedidoActual) {
+      mostrarToast("No se encontró el pedido");
+      return;
+    }
+
+    let pedidoFinal = pedidoActual;
+
+    if (pedidoActual.estado === "nuevo") {
+      const { data: actualizado, error: errUpdate } = await db
+        .from("pedidos")
+        .update({ estado: "preparando" })
+        .eq("id", id)
+        .eq("estado", "nuevo")
+        .select()
+        .single();
+
+      if (errUpdate) {
+        mostrarToast(`No se pudo actualizar: ${errUpdate.message}`);
+        return;
+      }
+
+      if (actualizado) {
+        pedidoFinal = actualizado;
+        mostrarToast("Pedido actualizado a Preparando");
+      }
+    } else {
+      mostrarToast(`Estado actual: ${etiquetaEstadoCliente(pedidoFinal.estado)}`);
+    }
+
+    pintarSeguimiento(pedidoFinal);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🔄 Actualizar pedido";
+    }
+  }
+}
+
+document
+  .getElementById("btn-actualizar-pedido")
+  ?.addEventListener("click", actualizarEstadoPedidoCliente);
 }
 
 async function escucharEstadoPedido(pedidoId) {
