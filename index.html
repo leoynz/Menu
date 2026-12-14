@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menú de la Cafetería</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-content">
+      <span class="badge-abierto">☕ Menu</span>
+      <h1>Pa'todo Cafetería</h1>
+      <p class="subtitulo">Elige tus productos y pide directo desde tu mesa</p>
+      <div class="tasa-pill" id="tasa-display">Cargando tasa del día...</div>
+    </div>
+  </header>
+
+  <nav class="filtros">
+    <button class="tab-btn active" data-categoria="Todos">Todos</button>
+    <button class="tab-btn" data-categoria="Bebidas">Bebidas</button>
+    <button class="tab-btn" data-categoria="Postres">Postres</button>
+  </nav>
+
+  <main class="container">
+    <div id="menu-contenedor" class="menu-grid">
+      <p class="estado-carga">Cargando menú...</p>
+    </div>
+  </main>
+
+  <!-- Barra flotante inferior del carrito -->
+  <div id="barra-carrito" class="barra-carrito oculto">
+    <div class="carrito-info">
+      <span id="carrito-cantidad">0 productos</span>
+      <strong id="carrito-total">$0,00 · Bs. 0,00</strong>
+    </div>
+    <button id="btn-abrir-modal" class="btn-principal">Ver Pedido</button>
+  </div>
+
+  <!-- Modal para confirmar pedido -->
+  <div id="modal-pedido" class="modal oculto">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Tu Pedido</h2>
+        <button id="btn-cerrar-modal" class="btn-cerrar" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div id="lista-carrito" class="lista-carrito"></div>
+
+      <div class="resumen-totales">
+        <div class="fila-total">
+          <span>Total USD:</span>
+          <strong id="modal-total-usd">$0,00</strong>
+        </div>
+        <div class="fila-total">
+          <span>Total Bolívares:</span>
+          <strong id="modal-total-bs">Bs. 0,00</strong>
+        </div>
+      </div>
+
+      <form id="form-pedido" class="form-pedido">
+        <label>
+          ¿En qué mesa estás?
+          <input type="text" id="numero-mesa" placeholder="Ej. Mesa 4" required />
+        </label>
+
+        <button type="submit" id="btn-enviar-pedido" class="btn-enviar">
+          Enviar Pedido
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast oculto"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

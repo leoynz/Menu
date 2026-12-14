@@ -1,0 +1,240 @@
+// REEMPLAZA CON TUS CREDENCIALES DE SUPABASE (Project Settings -> API)
+const SUPABASE_URL = "https://TU_PROYECTO.supabase.co";
+const SUPABASE_ANON_KEY = "TU_SUPABASE_ANON_KEY";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let tasaActual = 0;
+let productos = [];
+let carrito = {}; // { [id]: cantidad }
+let categoriaFiltro = "Todos";
+
+const fmtUSD = (n) => `$${Number(n).toFixed(2).replace(".", ",")}`;
+const fmtBs = (n) =>
+  `Bs. ${Number(n).toLocaleString("es-VE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+function mostrarToast(mensaje) {
+  const toast = document.getElementById("toast");
+  toast.textContent = mensaje;
+  toast.classList.remove("oculto");
+  setTimeout(() => toast.classList.add("oculto"), 3500);
+}
+
+async function cargarDatosIniciales() {
+  const [resTasa, resProductos] = await Promise.all([
+    db.from("tasa_cambio").select("tasa_bs_por_usd").eq("id", 1).single(),
+    db.from("productos").select("*").order("categoria").order("nombre"),
+  ]);
+
+  if (resTasa.data) {
+    tasaActual = Number(resTasa.data.tasa_bs_por_usd);
+    document.getElementById("tasa-display").textContent = `Tasa: ${fmtBs(tasaActual)} / $1`;
+  }
+
+  if (resProductos.data) {
+    productos = resProductos.data;
+    renderizarMenu();
+  }
+}
+
+function renderizarMenu() {
+  const contenedor = document.getElementById("menu-contenedor");
+  contenedor.innerHTML = "";
+
+  const categorias =
+    categoriaFiltro === "Todos" ? ["Bebidas", "Postres"] : [categoriaFiltro];
+
+  categorias.forEach((cat) => {
+    const itemsCat = productos.filter((p) => p.categoria === cat);
+    if (!itemsCat.length) return;
+
+    const titulo = document.createElement("h2");
+    titulo.className = "categoria-titulo";
+    titulo.textContent = cat;
+    contenedor.appendChild(titulo);
+
+    const lista = document.createElement("div");
+    lista.className = "menu-lista";
+
+    itemsCat.forEach((prod) => {
+      const qty = carrito[prod.id] || 0;
+      const precioBs = prod.precio_usd * tasaActual;
+
+      const card = document.createElement("div");
+      card.className = `producto-card ${prod.agotado ? "agotado" : ""}`;
+
+      card.innerHTML = `
+        <div class="prod-info">
+          <h3>${prod.nombre}</h3>
+          <div class="precios">
+            <span class="precio-usd">${fmtUSD(prod.precio_usd)}</span>
+            <span class="precio-bs">· ${fmtBs(precioBs)}</span>
+          </div>
+          ${prod.agotado ? `<span class="badge-agotado">Agotado</span>` : ""}
+        </div>
+        <div class="controles-cantidad">
+          ${
+            prod.agotado
+              ? `<button class="btn-qty" disabled>-</button>`
+              : `
+                ${qty > 0 ? `<button class="btn-qty" onclick="cambiarCantidad('${prod.id}', -1)">−</button>` : ""}
+                ${qty > 0 ? `<span class="qty-valor">${qty}</span>` : ""}
+                <button class="btn-qty add" onclick="cambiarCantidad('${prod.id}', 1)">+</button>
+              `
+          }
+        </div>
+      `;
+      lista.appendChild(card);
+    });
+
+    contenedor.appendChild(lista);
+  });
+
+  actualizarBarraCarrito();
+}
+
+window.cambiarCantidad = function (id, delta) {
+  const prod = productos.find((p) => p.id === id);
+  if (!prod || prod.agotado) return;
+
+  const nueva = (carrito[id] || 0) + delta;
+  if (nueva <= 0) {
+    delete carrito[id];
+  } else {
+    carrito[id] = nueva;
+  }
+  renderizarMenu();
+};
+
+function calcularTotales() {
+  let totalUsd = 0;
+  let totalItems = 0;
+  const detalle = [];
+
+  for (const [id, qty] of Object.entries(carrito)) {
+    const prod = productos.find((p) => p.id === id);
+    if (!prod || prod.agotado) continue;
+    const subtotalUsd = prod.precio_usd * qty;
+    totalUsd += subtotalUsd;
+    totalItems += qty;
+    detalle.push({
+      id: prod.id,
+      nombre: prod.nombre,
+      cantidad: qty,
+      precio_usd: prod.precio_usd,
+      subtotal_usd: Number(subtotalUsd.toFixed(2)),
+    });
+  }
+
+  const totalBs = totalUsd * tasaActual;
+  return { totalUsd, totalBs, totalItems, detalle };
+}
+
+function actualizarBarraCarrito() {
+  const barra = document.getElementById("barra-carrito");
+  const { totalUsd, totalBs, totalItems } = calcularTotales();
+
+  if (totalItems === 0) {
+    barra.classList.add("oculto");
+    return;
+  }
+
+  barra.classList.remove("oculto");
+  document.getElementById("carrito-cantidad").textContent =
+    `${totalItems} ${totalItems === 1 ? "producto" : "productos"}`;
+  document.getElementById("carrito-total").textContent =
+    `${fmtUSD(totalUsd)} · ${fmtBs(totalBs)}`;
+}
+
+// Filtros de categoría
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    categoriaFiltro = btn.dataset.categoria;
+    renderizarMenu();
+  });
+});
+
+// Modal de pedido
+document.getElementById("btn-abrir-modal").addEventListener("click", () => {
+  const { totalUsd, totalBs, detalle } = calcularTotales();
+  const lista = document.getElementById("lista-carrito");
+  lista.innerHTML = detalle
+    .map(
+      (item) => `
+      <div class="item-carrito">
+        <span>${item.cantidad}x ${item.nombre}</span>
+        <strong>${fmtUSD(item.subtotal_usd)}</strong>
+      </div>`
+    )
+    .join("");
+
+  document.getElementById("modal-total-usd").textContent = fmtUSD(totalUsd);
+  document.getElementById("modal-total-bs").textContent = fmtBs(totalBs);
+  document.getElementById("modal-pedido").classList.remove("oculto");
+});
+
+document.getElementById("btn-cerrar-modal").addEventListener("click", () => {
+  document.getElementById("modal-pedido").classList.add("oculto");
+});
+
+// Envío del pedido a Supabase + llamada a Edge Function FCM
+document.getElementById("form-pedido").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("btn-enviar-pedido");
+  btn.disabled = true;
+  btn.textContent = "Enviando...";
+
+  const mesa = document.getElementById("numero-mesa").value.trim();
+  const { totalUsd, totalBs, detalle } = calcularTotales();
+
+  const payloadPedido = {
+    mesa,
+    tasa_aplicada: tasaActual,
+    total_usd: Number(totalUsd.toFixed(2)),
+    total_bs: Number(totalBs.toFixed(2)),
+    items: detalle,
+  };
+
+  const { data: pedidoCreado, error } = await db
+    .from("pedidos")
+    .insert([payloadPedido])
+    .select()
+    .single();
+
+  if (error) {
+    mostrarToast("Error al enviar el pedido. Intenta de nuevo.");
+    btn.disabled = false;
+    btn.textContent = "Enviar Pedido";
+    return;
+  }
+
+  // Disparar Edge Function para notificación push
+  db.functions.invoke("notificar-pedido", {
+    body: { pedido: pedidoCreado },
+  }).catch(() => {});
+
+  carrito = {};
+  renderizarMenu();
+  document.getElementById("form-pedido").reset();
+  document.getElementById("modal-pedido").classList.add("oculto");
+  btn.disabled = false;
+  btn.textContent = "Enviar Pedido";
+  mostrarToast(`✅ ¡Pedido enviado para ${mesa}!`);
+});
+
+// Escucha en tiempo real de cambios de productos o tasa
+db.channel("cambios-menu")
+  .on("postgres_changes", { event: "*", schema: "public", table: "productos" }, () => {
+    cargarDatosIniciales();
+  })
+  .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tasa_cambio" }, () => {
+    cargarDatosIniciales();
+  })
+  .subscribe();
+
+cargarDatosIniciales();
