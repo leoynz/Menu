@@ -330,7 +330,9 @@ async function actualizarEstadoPedidoCliente() {
       .single();
 
     if (errUpdate) {
-      mostrarToast(`No se pudo actualizar: ${errUpdate.message}`);
+      mostrarToast(
+        `No se pudo actualizar (${pedidoActual.estado}): ${errUpdate.message}`
+      );
       return;
     }
 
