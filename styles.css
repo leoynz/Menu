@@ -360,3 +360,57 @@ body {
   z-index: 100;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
 }
+
+.seguimiento-box {
+  max-width: 720px;
+  margin: 14px auto 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: 0 3px 10px rgba(74, 44, 24, 0.06);
+}
+
+.seguimiento-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.seguimiento-etiqueta {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.estado-pedido {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.estado-pedido.nuevo {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.estado-pedido.preparando {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.estado-pedido.entregado {
+  background: #e7f6ec;
+  color: #166534;
+}
+
+.seguimiento-detalle {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
