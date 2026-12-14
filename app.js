@@ -243,7 +243,11 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
   db.functions.invoke("notificar-pedido", {
     body: { pedido: pedidoCreado },
   }).catch(() => {});
-
+  
+  localStorage.setItem(STORAGE_PEDIDO_KEY, pedidoCreado.id);
+  pintarSeguimiento(pedidoCreado);
+  escucharEstadoPedido(pedidoCreado.id);
+  
   carrito = {};
   renderizarMenu();
   document.getElementById("form-pedido").reset();
@@ -252,6 +256,75 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
   btn.textContent = "Enviar Pedido";
   mostrarToast(`✅ ¡Pedido enviado para ${mesa}!`);
 });
+
+const STORAGE_PEDIDO_KEY = "cafeteria_ultimo_pedido_id";
+let canalSeguimiento = null;
+
+function etiquetaEstadoCliente(estado) {
+  if (estado === "preparando") return "Preparando";
+  if (estado === "entregado") return "Entregado";
+  return "Recibido";
+}
+
+function pintarSeguimiento(pedido) {
+  const box = document.getElementById("seguimiento-pedido");
+  if (!box || !pedido) return;
+
+  box.classList.remove("oculto");
+  document.getElementById("seguimiento-mesa").textContent = pedido.mesa;
+
+  const badge = document.getElementById("seguimiento-estado");
+  badge.textContent = etiquetaEstadoCliente(pedido.estado);
+  badge.className = `estado-pedido ${pedido.estado}`;
+
+  const resumenItems = (Array.isArray(pedido.items) ? pedido.items : [])
+    .map((i) => `${i.cantidad}x ${i.nombre}`)
+    .join(", ");
+
+  document.getElementById("seguimiento-detalle").textContent =
+    `${resumenItems} · ${fmtUSD(pedido.total_usd)} (${fmtBs(pedido.total_bs)})`;
+}
+
+async function escucharEstadoPedido(pedidoId) {
+  if (canalSeguimiento) {
+    await db.removeChannel(canalSeguimiento);
+    canalSeguimiento = null;
+  }
+
+  canalSeguimiento = db
+    .channel(`pedido-${pedidoId}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "pedidos",
+        filter: `id=eq.${pedidoId}`,
+      },
+      (payload) => {
+        pintarSeguimiento(payload.new);
+        mostrarToast(`Estado del pedido: ${etiquetaEstadoCliente(payload.new.estado)}`);
+      }
+    )
+    .subscribe();
+}
+
+async function cargarPedidoGuardado() {
+  const pedidoId = localStorage.getItem(STORAGE_PEDIDO_KEY);
+  if (!pedidoId) return;
+
+  const { data, error } = await db
+    .from("pedidos")
+    .select("*")
+    .eq("id", pedidoId)
+    .single();
+
+  if (!error && data) {
+    pintarSeguimiento(data);
+    escucharEstadoPedido(data.id);
+  }
+}
+
 
 // Escucha en tiempo real de cambios de productos o tasa
 db.channel("cambios-menu")
@@ -264,3 +337,4 @@ db.channel("cambios-menu")
   .subscribe();
 
 cargarDatosIniciales();
+cargarPedidoGuardado()
