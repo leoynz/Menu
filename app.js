@@ -10,10 +10,14 @@ if (!window.supabase) {
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+const STORAGE_PEDIDO_KEY = "cafeteria_ultimo_pedido_id";
+
 let tasaActual = 0;
 let productos = [];
 let carrito = {}; // { [id]: cantidad }
 let categoriaFiltro = "Todos";
+let pedidoActualId = null;
+let canalSeguimiento = null;
 
 const fmtUSD = (n) => `$${Number(n).toFixed(2).replace(".", ",")}`;
 const fmtBs = (n) =>
@@ -24,6 +28,7 @@ const fmtBs = (n) =>
 
 function mostrarToast(mensaje) {
   const toast = document.getElementById("toast");
+  if (!toast) return;
   toast.textContent = mensaje;
   toast.classList.remove("oculto");
   setTimeout(() => toast.classList.add("oculto"), 3500);
@@ -243,11 +248,11 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
   db.functions.invoke("notificar-pedido", {
     body: { pedido: pedidoCreado },
   }).catch(() => {});
-  
+
   localStorage.setItem(STORAGE_PEDIDO_KEY, pedidoCreado.id);
   pintarSeguimiento(pedidoCreado);
   escucharEstadoPedido(pedidoCreado.id);
-  
+
   carrito = {};
   renderizarMenu();
   document.getElementById("form-pedido").reset();
@@ -257,35 +262,14 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
   mostrarToast(`✅ ¡Pedido enviado para ${mesa}!`);
 });
 
-const STORAGE_PEDIDO_KEY = "cafeteria_ultimo_pedido_id";
-let canalSeguimiento = null;
-
 function etiquetaEstadoCliente(estado) {
   if (estado === "preparando") return "Preparando";
   if (estado === "entregado") return "Entregado";
   return "Recibido";
 }
-let pedidoActualId = null;
+
 function pintarSeguimiento(pedido) {
   const box = document.getElementById("seguimiento-pedido");
-  if (!box || !pedido) return;
-
-  box.classList.remove("oculto");
-  document.getElementById("seguimiento-mesa").textContent = pedido.mesa;
-
-  const badge = document.getElementById("seguimiento-estado");
-  badge.textContent = etiquetaEstadoCliente(pedido.estado);
-  badge.className = `estado-pedido ${pedido.estado}`;
-
-  const resumenItems = (Array.isArray(pedido.items) ? pedido.items : [])
-    .map((i) => `${i.cantidad}x ${i.nombre}`)
-    .join(", ");
-
-  document.getElementById("seguimiento-detalle").textContent =
-    `${resumenItems} · ${fmtUSD(pedido.total_usd)} (${fmtBs(pedido.total_bs)})`;
-
-
-     const box = document.getElementById("seguimiento-pedido");
   if (!box || !pedido) return;
 
   pedidoActualId = pedido.id;
@@ -365,7 +349,6 @@ async function actualizarEstadoPedidoCliente() {
 document
   .getElementById("btn-actualizar-pedido")
   ?.addEventListener("click", actualizarEstadoPedidoCliente);
-}
 
 async function escucharEstadoPedido(pedidoId) {
   if (canalSeguimiento) {
@@ -407,7 +390,6 @@ async function cargarPedidoGuardado() {
   }
 }
 
-
 // Escucha en tiempo real de cambios de productos o tasa
 db.channel("cambios-menu")
   .on("postgres_changes", { event: "*", schema: "public", table: "productos" }, () => {
@@ -419,4 +401,5 @@ db.channel("cambios-menu")
   .subscribe();
 
 cargarDatosIniciales();
-cargarPedidoGuardado()
+cargarPedidoGuardado();
+        
