@@ -136,6 +136,12 @@ body {
   padding: 16px;
 }
 
+.pedidos-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
 .stack-cards {
   display: flex;
   flex-direction: column;
@@ -243,6 +249,27 @@ body {
   background: var(--primary);
   color: #fff;
   border-color: var(--primary);
+}
+
+.btn-borrar-secundario,
+.btn-borrar-pedido {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-borrar-secundario {
+  padding: 8px 12px;
+  font-size: 0.82rem;
+}
+
+.btn-borrar-pedido {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  margin-left: auto;
 }
 
 /* Productos admin */
