@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receptor de Pedidos - Cafetería</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4a2c18" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Pantalla de inicio de sesión -->
+  <section id="vista-login" class="login-wrapper">
+    <div class="login-card">
+      <h1>☕ Panel Receptor</h1>
+      <p>Inicia sesión para gestionar pedidos, tasa y menú</p>
+      <form id="form-login" class="form-stack">
+        <label>
+          Correo
+          <input type="email" id="login-email" required placeholder="admin@cafeteria.com" />
+        </label>
+        <label>
+          Contraseña
+          <input type="password" id="login-password" required placeholder="••••••••" />
+        </label>
+        <button type="submit" id="btn-login" class="btn-primario">Entrar</button>
+      </form>
+      <p id="login-error" class="texto-error oculto"></p>
+    </div>
+  </section>
+
+  <!-- Panel principal de administración -->
+  <section id="vista-panel" class="oculto">
+    <header class="topbar">
+      <div>
+        <h1>Panel Cafetería</h1>
+        <span id="admin-correo" class="subtexto"></span>
+      </div>
+      <div class="topbar-acciones">
+        <button id="btn-sonido" class="btn-chip">🔔 Sonido: ON</button>
+        <button id="btn-logout" class="btn-chip salir">Salir</button>
+      </div>
+    </header>
+
+    <nav class="tabs-panel">
+      <button class="tab-btn active" data-tab="pedidos">Pedidos</button>
+      <button class="tab-btn" data-tab="menu">Menú y Agotados</button>
+      <button class="tab-btn" data-tab="tasa">Tasa USD / Bs</button>
+    </nav>
+
+    <main class="container">
+      <!-- Pestaña 1: Pedidos por mesa -->
+      <div id="tab-pedidos" class="tab-content">
+        <div id="lista-pedidos" class="stack-cards">
+          <p class="estado">Cargando pedidos...</p>
+        </div>
+      </div>
+
+      <!-- Pestaña 2: Control de agotados -->
+      <div id="tab-menu" class="tab-content oculto">
+        <div id="lista-productos-admin" class="stack-cards">
+          <p class="estado">Cargando productos...</p>
+        </div>
+      </div>
+
+      <!-- Pestaña 3: Tasa manual -->
+      <div id="tab-tasa" class="tab-content oculto">
+        <div class="card-box">
+          <h2>Tasa del Día (Manual)</h2>
+          <p id="tasa-actual-admin" class="tasa-actual">Cargando tasa...</p>
+          <form id="form-tasa" class="form-stack">
+            <label>
+              Nueva tasa (Bs. por $1)
+              <input type="number" step="0.01" min="0.01" id="input-tasa" required placeholder="Ej. 52.50" />
+            </label>
+            <button type="submit" class="btn-primario">Actualizar Tasa</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <div id="toast" class="toast oculto"></div>
+</body>
+</html>
