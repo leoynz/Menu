@@ -313,31 +313,8 @@ async function actualizarEstadoPedidoCliente() {
       return;
     }
 
-    // Si ya está entregado o preparando, no intentes actualizarlo a preparando
-    if (pedidoActual.estado === "entregado" || pedidoActual.estado === "preparando") {
-      pintarSeguimiento(pedidoActual);
-      mostrarToast(`Estado actual: ${etiquetaEstadoCliente(pedidoActual.estado)}`);
-      return;
-    }
-
-    // Solo si estaba en "nuevo", lo pasa a "preparando"
-    const { data: actualizado, error: errUpdate } = await db
-      .from("pedidos")
-      .update({ estado: "preparando" })
-      .eq("id", id)
-      .eq("estado", "nuevo")
-      .select()
-      .single();
-
-    if (errUpdate) {
-      mostrarToast(
-        `No se pudo actualizar (${pedidoActual.estado}): ${errUpdate.message}`
-      );
-      return;
-    }
-
-    pintarSeguimiento(actualizado || { ...pedidoActual, estado: "preparando" });
-    mostrarToast("Pedido actualizado a Preparando");
+    pintarSeguimiento(pedidoActual);
+    mostrarToast(`Estado actual: ${etiquetaEstadoCliente(pedidoActual.estado)}`);
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -345,6 +322,7 @@ async function actualizarEstadoPedidoCliente() {
     }
   }
 }
+
 
 document
   .getElementById("btn-actualizar-pedido")
