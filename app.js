@@ -1,8 +1,14 @@
-// REEMPLAZA CON TUS CREDENCIALES DE SUPABASE (Project Settings -> API)
 const SUPABASE_URL = "https://fuzlifkrfgmiorboalaq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_0PqH9DAONSZr3G7f3zS41Q_MAivZ9BE";
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+if (!window.supabase) {
+  document.getElementById("tasa-display").textContent = "Error: no cargó Supabase SDK";
+  document.getElementById("menu-contenedor").innerHTML =
+    "<p class='estado-carga'>No se pudo cargar la librería de Supabase. Revisa tu conexión.</p>";
+  throw new Error("window.supabase no está disponible");
+}
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let tasaActual = 0;
 let productos = [];
@@ -24,19 +30,40 @@ function mostrarToast(mensaje) {
 }
 
 async function cargarDatosIniciales() {
-  const [resTasa, resProductos] = await Promise.all([
-    db.from("tasa_cambio").select("tasa_bs_por_usd").eq("id", 1).single(),
-    db.from("productos").select("*").order("categoria").order("nombre"),
-  ]);
+  const tasaEl = document.getElementById("tasa-display");
+  const menuEl = document.getElementById("menu-contenedor");
 
-  if (resTasa.data) {
-    tasaActual = Number(resTasa.data.tasa_bs_por_usd);
-    document.getElementById("tasa-display").textContent = `Tasa: ${fmtBs(tasaActual)} / $1`;
-  }
+  try {
+    const [resTasa, resProductos] = await Promise.all([
+      db.from("tasa_cambio").select("tasa_bs_por_usd").eq("id", 1).single(),
+      db.from("productos").select("*").order("categoria").order("nombre"),
+    ]);
 
-  if (resProductos.data) {
-    productos = resProductos.data;
+    if (resTasa.error) {
+      console.error("Error tasa:", resTasa.error);
+      tasaEl.textContent = `Error tasa: ${resTasa.error.message}`;
+    } else if (resTasa.data) {
+      tasaActual = Number(resTasa.data.tasa_bs_por_usd);
+      tasaEl.textContent = `Tasa: ${fmtBs(tasaActual)} / $1`;
+    }
+
+    if (resProductos.error) {
+      console.error("Error productos:", resProductos.error);
+      menuEl.innerHTML = `<p class="estado-carga">Error al cargar menú: ${resProductos.error.message}</p>`;
+      return;
+    }
+
+    productos = resProductos.data || [];
+    if (productos.length === 0) {
+      menuEl.innerHTML = `<p class="estado-carga">No hay productos registrados todavía.</p>`;
+      return;
+    }
+
     renderizarMenu();
+  } catch (err) {
+    console.error("Error inesperado:", err);
+    tasaEl.textContent = "Sin conexión con Supabase";
+    menuEl.innerHTML = `<p class="estado-carga">Error de red al consultar Supabase.</p>`;
   }
 }
 
@@ -207,13 +234,12 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
     .single();
 
   if (error) {
-    mostrarToast("Error al enviar el pedido. Intenta de nuevo.");
+    mostrarToast(`Error al enviar: ${error.message}`);
     btn.disabled = false;
     btn.textContent = "Enviar Pedido";
     return;
   }
 
-  // Disparar Edge Function para notificación push
   db.functions.invoke("notificar-pedido", {
     body: { pedido: pedidoCreado },
   }).catch(() => {});
