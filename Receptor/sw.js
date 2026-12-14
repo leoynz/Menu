@@ -7,10 +7,17 @@ self.addEventListener("push", (event) => {
 
   if (event.data) {
     try {
-      const json = event.data.json();
-      datos = { ...datos, ...json };
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") {
+        datos = {
+          title: parsed.title || datos.title,
+          body: parsed.body || datos.body,
+          url: parsed.url || datos.url,
+        };
+      }
     } catch (_) {
-      datos.body = event.data.text() || datos.body;
+      const texto = event.data.text();
+      if (texto) datos.body = texto;
     }
   }
 
@@ -21,27 +28,7 @@ self.addEventListener("push", (event) => {
       badge: "https://cdn-icons-png.flaticon.com/512/924/924514.png",
       tag: "nuevo-pedido-cafeteria",
       renotify: true,
-      data: { url: datos.url || "./" },
+      data: { url: datos.url },
     })
-  );
-});
-
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const targetUrl = event.notification.data?.url || "./";
-
-  event.waitUntil(
-    clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clientList) => {
-        for (const client of clientList) {
-          if ("focus" in client) {
-            return client.focus();
-          }
-        }
-        if (clients.openWindow) {
-          return clients.openWindow(targetUrl);
-        }
-      })
   );
 });
