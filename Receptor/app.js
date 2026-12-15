@@ -2,7 +2,7 @@ const SUPABASE_URL = "https://fuzlifkrfgmiorboalaq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_0PqH9DAONSZr3G7f3zS41Q_MAivZ9BE";
 
 // Pega aquí tu llave pública VAPID:
-const VAPID_PUBLIC_KEY = "3mDZbaA1GcrlqM0mqk1EPwO_lROsEVIZt6G8bAFbcFk";
+const VAPID_PUBLIC_KEY = "BBj8PuoWGXYYC0FYklmu0-SzWl2MqF8eLdPZDF1WgPsmJlNZqMQtFNnoqef2L01M-9EOJ-R6B6pBbi32DIC9RnI";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
