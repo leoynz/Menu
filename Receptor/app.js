@@ -1,9 +1,6 @@
 const SUPABASE_URL = "https://fuzlifkrfgmiorboalaq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_0PqH9DAONSZr3G7f3zS41Q_MAivZ9BE";
 
-// Pega aquí tu llave pública VAPID:
-const VAPID_PUBLIC_KEY = "BBj8PuoWGXYYC0FYklmu0-SzWl2MqF8eLdPZDF1WgPsmJlNZqMQtFNnoqef2L01M-9EOJ-R6B6pBbi32DIC9RnI";
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let sonidoActivo = true;
@@ -41,114 +38,6 @@ function sonarAlertaPedido() {
     osc.stop(ctx.currentTime + 0.42);
   } catch (_) {}
 }
-
-// ==========================================
-// NOTIFICACIONES PUSH (WEB PUSH / PWA)
-// ==========================================
-function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
-async function actualizarEstadoBotonNotificaciones() {
-  const btn = document.getElementById("btn-notificaciones");
-  if (!btn) return;
-
-  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-    btn.textContent = "📲 No soportado";
-    btn.disabled = true;
-    return;
-  }
-
-  if (Notification.permission === "granted") {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    btn.textContent = sub ? "📲 Alertas: ON" : "📲 Activar alertas";
-  } else if (Notification.permission === "denied") {
-    btn.textContent = "📲 Bloqueadas";
-  } else {
-    btn.textContent = "📲 Activar alertas";
-  }
-}
-
-async function guardarSuscripcionEnSupabase(subscription) {
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user) return;
-
-  const subJson = subscription.toJSON();
-  const { error } = await db.from("push_suscripciones").upsert(
-    {
-      user_id: user.id,
-      endpoint: subJson.endpoint,
-      p256dh: subJson.keys.p256dh,
-      auth: subJson.keys.auth,
-      actualizada_en: new Date().toISOString(),
-    },
-    { onConflict: "endpoint" }
-  );
-
-  if (error) {
-    mostrarToast(`Error guardando suscripción: ${error.message}`);
-  }
-}
-
-async function activarNotificacionesPush(pedirPermisoSiFalta = true) {
-  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-    if (pedirPermisoSiFalta) {
-      mostrarToast("Este dispositivo no soporta notificaciones push");
-    }
-    return;
-  }
-
-  if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.startsWith("PEGA_AQUI")) {
-    if (pedirPermisoSiFalta) {
-      mostrarToast("Falta configurar VAPID_PUBLIC_KEY");
-    }
-    return;
-  }
-
-  let permiso = Notification.permission;
-  if (permiso === "default" && pedirPermisoSiFalta) {
-    permiso = await Notification.requestPermission();
-  }
-
-  if (permiso !== "granted") {
-    await actualizarEstadoBotonNotificaciones();
-    if (pedirPermisoSiFalta) {
-      mostrarToast("Permiso de notificaciones no concedido");
-    }
-    return;
-  }
-
-  const reg = await navigator.serviceWorker.register("./sw.js");
-  await navigator.serviceWorker.ready;
-
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-    });
-  }
-
-  await guardarSuscripcionEnSupabase(sub);
-  await actualizarEstadoBotonNotificaciones();
-  if (pedirPermisoSiFalta) {
-    mostrarToast("✅ Alertas push activadas en este teléfono");
-  }
-}
-
-document
-  .getElementById("btn-notificaciones")
-  ?.addEventListener("click", () => activarNotificacionesPush(true));
 
 // ==========================================
 // PESTAÑAS Y SESIÓN
@@ -414,9 +303,9 @@ db.auth.onAuthStateChange((_event, session) => {
     cargarPedidos();
     cargarTasaAdmin();
     suscribirPedidosNuevos();
-    activarNotificacionesPush(false);
   } else {
     panelSec.classList.add("oculto");
     loginSec.classList.remove("oculto");
   }
 });
+              
