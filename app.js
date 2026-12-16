@@ -244,20 +244,10 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
     btn.textContent = "Enviar Pedido";
     return;
   }
-  db.functions
-    .invoke("smart-function", {
+    db.functions
+    .invoke("enviar-pedido-telegram", {
       body: { pedido: pedidoCreado },
     })
-    .then(({ data, error }) => {
-      if (error) {
-        mostrarToast(`❌ Error func: ${error.message}`);
-      } else {
-        mostrarToast(`📩 Func OK: ${JSON.stringify(data)}`);
-      }
-    })
-    .catch((err) => {
-      mostrarToast(`❌ Catch func: ${err.message || err}`);
-    });
 
 
   localStorage.setItem(STORAGE_PEDIDO_KEY, pedidoCreado.id);
