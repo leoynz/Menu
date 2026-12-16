@@ -245,7 +245,7 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
     return;
   }
     db.functions
-    .invoke("enviar-pedido-telegram", {
+    .invoke("smart-function", {
       body: { pedido: pedidoCreado },
     })
 
