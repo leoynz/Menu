@@ -214,7 +214,7 @@ document.getElementById("btn-cerrar-modal").addEventListener("click", () => {
   document.getElementById("modal-pedido").classList.add("oculto");
 });
 
-// Envío del pedido a Supabase + llamada a Edge Function FCM
+// Envío del pedido a Supabase + aviso a Telegram vía Edge Function
 document.getElementById("form-pedido").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("btn-enviar-pedido");
@@ -245,9 +245,13 @@ document.getElementById("form-pedido").addEventListener("submit", async (e) => {
     return;
   }
 
-  db.functions.invoke("notificar-pedido", {
-    body: { pedido: pedidoCreado },
-  }).catch(() => {});
+  db.functions
+    .invoke("enviar-pedido-telegram", {
+      body: { pedido: pedidoCreado },
+    })
+    .catch((err) => {
+      console.warn("Error enviando aviso a Telegram:", err);
+    });
 
   localStorage.setItem(STORAGE_PEDIDO_KEY, pedidoCreado.id);
   pintarSeguimiento(pedidoCreado);
@@ -323,7 +327,6 @@ async function actualizarEstadoPedidoCliente() {
   }
 }
 
-
 document
   .getElementById("btn-actualizar-pedido")
   ?.addEventListener("click", actualizarEstadoPedidoCliente);
@@ -380,4 +383,3 @@ db.channel("cambios-menu")
 
 cargarDatosIniciales();
 cargarPedidoGuardado();
-    
